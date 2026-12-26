@@ -158,12 +158,9 @@ func extractExt4(img, dstDir string) error {
 	if err != nil {
 		return err
 	}
-	scratch, err := os.MkdirTemp("", "cronos-debugfs")
-	if err != nil {
-		return err
-	}
-	defer os.RemoveAll(scratch)
-	args := []string{"-R", "rdump / " + abs, imgAbs}
+	// Run debugfs with cwd set to abs and target "." so spaces or special
+	// characters in abs never break debugfs's internal -R argument parser.
+	args := []string{"-R", "rdump / .", imgAbs}
 	// rdump chowns every file to the image's original uids; as non-root
 	// that fails and silently aborts mid-tree (debugfs exits 0 anyway).
 	// fakeroot makes those chowns harmless no-ops.
@@ -172,7 +169,7 @@ func extractExt4(img, dstDir string) error {
 		dbg = fr
 	}
 	cmd := exec.Command(dbg, args...)
-	cmd.Dir = scratch
+	cmd.Dir = abs
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("debugfs rdump failed on %s: %w\n%s", img, err, out)
