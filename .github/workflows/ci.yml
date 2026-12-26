@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Run unit tests
+        run: go test -v -race ./...
+
+      - name: Run go vet
+        run: go vet ./...
+
+      - name: Validate shell scripts
+        run: bash -n flows/*.sh
+
+      - name: Build static Linux binaries (amd64 & arm64)
+        run: |
+          mkdir -p dist
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w -X main.version=${GITHUB_SHA::7}" -o dist/cronos-linux-amd64 ./cmd/cronos
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-s -w -X main.version=${GITHUB_SHA::7}" -o dist/cronos-linux-arm64 ./cmd/cronos
+          ./dist/cronos-linux-amd64 version

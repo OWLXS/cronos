@@ -1,0 +1,9 @@
+out/
+work/
+ground-truth/
+.work/
+*.img
+*.zip
+*.tar
+*.tar.md5
+!testdata/**
