@@ -44,7 +44,69 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.tag || github.ref_name }}
+          name: Cronos ${{ inputs.tag || github.ref_name }}
           generate_release_notes: true
+          body: |
+            ## Cronos ${{ inputs.tag || github.ref_name }}
+
+            Universal Android proprietary blob extractor and dependency graph verifier — shipped as a single static Linux binary (`amd64` and `arm64`).
+
+            ### Quick Start
+
+            1. **Download & verify** the binary for your architecture:
+               ```bash
+               # Linux x86_64 (amd64)
+               curl -LO https://github.com/OWLXS/cronos/releases/download/${{ inputs.tag || github.ref_name }}/cronos-linux-amd64
+               curl -LO https://github.com/OWLXS/cronos/releases/download/${{ inputs.tag || github.ref_name }}/SHA256SUMS
+               sha256sum -c --ignore-missing SHA256SUMS
+               chmod +x cronos-linux-amd64
+               mv cronos-linux-amd64 cronos
+               ```
+               *(For ARM64 hosts, use `cronos-linux-arm64` instead.)*
+
+            2. **Run a dump or verification:**
+               ```bash
+               # Full OTA or Fastboot .zip
+               ./cronos dump --zip firmware.zip --out out/stock
+
+               # Fastboot image directory (super.img / sparsechunk / *.img)
+               ./cronos dump --dir fastboot_dir/ --out out/stock
+
+               # Samsung / generic .tar or .tar.md5 (*.img.lz4)
+               ./cronos dump --tar AP_firmware.tar.md5 --out out/stock
+
+               # Live rooted device via ADB
+               ./cronos dump --adb --out out/device
+
+               # Filter specific partitions (optional)
+               ./cronos dump --zip firmware.zip --out out/stock --partitions vendor,odm
+
+               # Verify ELF DT_NEEDED closure & proprietary-files.txt
+               ./cronos verify --dir out/stock --proprietary-list proprietary-files.txt
+
+               # Generate human-readable summary report
+               ./cronos report --dir out/stock
+
+               # Diff stock vs. root-patched boot/init_boot/vendor_boot image
+               ./cronos boot-diff --stock init_boot.img --patched init_boot-patched.img --out out/boot-exclude.txt
+               ```
+
+            ### System Dependencies
+
+            Depending on the firmware format and filesystems in your ROM, make sure the required host tools are installed in `PATH`:
+            - **Sparse / dynamic partitions:** `simg2img`, `lpunpack`
+            - **Filesystems:** `debugfs` (`e2fsprogs`, `fakeroot` recommended), `extract.erofs` or `fsck.erofs` (`erofs-utils`), `dump.f2fs` (`f2fs-tools`) or `7z`, `unsquashfs` (`squashfs-tools`)
+            - **Compression:** `xz`, `zstd`, `lz4`
+            - **Live ADB dump:** `adb` (rooted device with `su`)
+
+            ### Found a Bug or Missing Format?
+
+            This is the initial release — feedback is very welcome! If you run into any issues, unsupported partition layouts, or extraction errors, please [open an issue](https://github.com/OWLXS/cronos/issues/new) with:
+            - Your OS/architecture and `cronos version` output
+            - The exact command you ran and the error output
+            - The device / ROM type (OTA zip, fastboot, Samsung tar, or ADB)
+
+            ---
           files: |
             dist/cronos-linux-amd64
             dist/cronos-linux-arm64
